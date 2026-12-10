@@ -63,3 +63,14 @@ RUN ghcup install hls 2.14.0.0 \
     && for f in /usr/local/.ghcup/bin/haskell-language-server*; do \
          ln -sf "$f" /usr/local/bin/$(basename "$f"); \
        done
+
+# Part 7: ghcitty 0.6.0, the friendlier GHCi that 204115 uses in class (a Rust program, so no
+# cabal/stack install exists). Rust is only needed to build it: a throw-away toolchain in /tmp
+# is deleted in the same layer, so the image keeps just the ~3 MB binary in /usr/local/bin.
+RUN set -e; \
+    export RUSTUP_HOME=/tmp/rustup CARGO_HOME=/tmp/cargo; \
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path; \
+    . /tmp/cargo/env; \
+    cargo install ghcitty --version 0.6.0 --locked; \
+    install -m 755 /tmp/cargo/bin/ghcitty /usr/local/bin/ghcitty; \
+    rm -rf /tmp/rustup /tmp/cargo
